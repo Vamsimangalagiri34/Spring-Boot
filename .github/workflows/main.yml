@@ -1,10 +1,11 @@
+
 name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build:
@@ -15,11 +16,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java JDK
-        uses: actions/setup-java@v6.2.0
+        uses: actions/setup-java@v4
         with:
-          java-version: '17' # Change to your required Java version (e.g., '11', '17', '21')
-          distribution: 'temurin' # Recommended distribution (e.g., temurin, zulu)
-          cache: 'maven' # Optional: caches Maven dependencies automatically
+          java-version: "17"
+          distribution: temurin
+          cache: maven
+
+      - name: Find Maven project
+        id: maven
+        shell: bash
+        run: |
+          POM_PATH=$(find . -name pom.xml -not -path '*/target/*' | head -n 1)
+
+          if [ -z "$POM_PATH" ]; then
+            echo "ERROR: No pom.xml found in the repository."
+            echo "Check whether this project uses Maven or Gradle."
+            exit 1
+          fi
+
+          echo "Found Maven project: $POM_PATH"
+          echo "pom_path=$POM_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Build with Maven
-        run: mvn clean package
+        run: mvn -f "${{ steps.maven.outputs.pom_path }}" clean package
